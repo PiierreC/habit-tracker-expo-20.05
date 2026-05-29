@@ -3,138 +3,78 @@ import {
   SafeAreaView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
-  ActivityIndicator,
   Platform,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import { useAuthStore } from '../../src/store/useAuthStore';
-import { loginAPI, signupAPI, logoutAPI } from '../../src/utils/handle-api';
+import { logoutAPI } from '../../src/utils/handle-api';
 import { globalStyles } from '../../src/styles/global';
 
 export default function ProfileScreen() {
-  const { user, setAuth, logout } = useAuthStore();
-  
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
+  const { user, logout } = useAuthStore();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleAuth = async () => {
-    if (!email.trim() || !password.trim() || (!isLogin && !name.trim())) {
-      setError('Por favor, preencha todos os campos.');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-    
-    try {
-      if (isLogin) {
-        const data = await loginAPI({ email, password });
-        setAuth(data.token, data.user);
-      } else {
-        const data = await signupAPI({ name, email, password });
-        setAuth(data.token, data.user);
-      }
-      setEmail('');
-      setPassword('');
-      setName('');
-    } catch (err: any) {
-      setError(err.message || 'Ocorreu um erro');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleLogout = async () => {
+    setLoading(true);
     try {
       await logoutAPI();
     } catch (e) {
       console.warn("Logout request failed, clearing local state anyway");
     } finally {
       logout();
+      setLoading(false);
     }
   };
 
-  if (user) {
+  if (!user) {
     return (
-      <SafeAreaView style={[styles.container, { paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 }]}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Meu Perfil</Text>
-        </View>
-        <View style={styles.content}>
-          <View style={styles.card}>
-            <Text style={styles.label}>Nome</Text>
-            <Text style={styles.value}>{user.name}</Text>
-            
-            <Text style={styles.label}>E-mail</Text>
-            <Text style={styles.value}>{user.email}</Text>
-
-            <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-              <Text style={styles.logoutButtonText}>Sair</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+      <SafeAreaView style={[styles.container, styles.center]}>
+        <ActivityIndicator size="large" color="#5C6BC0" />
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={[styles.container, { paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 }]}>
+      <StatusBar barStyle="light-content" backgroundColor="#4A59A8" />
+      
       <View style={styles.header}>
-        <Text style={styles.title}>{isLogin ? 'Login' : 'Criar Conta'}</Text>
+        <Text style={styles.title}>Meu Perfil</Text>
       </View>
+      
       <View style={styles.content}>
-        <View style={styles.card}>
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-          
-          {!isLogin && (
-            <TextInput
-              style={styles.input}
-              placeholder="Nome"
-              value={name}
-              onChangeText={setName}
-            />
-          )}
-          
-          <TextInput
-            style={styles.input}
-            placeholder="E-mail"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-          
-          <TextInput
-            style={styles.input}
-            placeholder="Senha"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
+        <View style={styles.avatarCard}>
+          <View style={styles.avatarCircle}>
+            <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
+          </View>
+          <Text style={styles.profileName}>{user.name}</Text>
+          <Text style={styles.profileEmail}>{user.email}</Text>
+        </View>
 
+        <View style={styles.card}>
+          <View style={styles.infoRow}>
+            <Text style={styles.label}>ID de Usuário</Text>
+            <Text style={styles.value}>{user.id}</Text>
+          </View>
+          
+          <View style={styles.infoRow}>
+            <Text style={styles.label}>E-mail Registrado</Text>
+            <Text style={styles.value}>{user.email}</Text>
+          </View>
+          
           <TouchableOpacity 
-            style={[styles.primaryButton, loading && styles.disabledButton]} 
-            onPress={handleAuth}
+            style={[styles.logoutButton, loading && styles.disabledButton]} 
+            onPress={handleLogout}
             disabled={loading}
           >
             {loading ? (
               <ActivityIndicator color="#FFF" />
             ) : (
-              <Text style={styles.primaryButtonText}>{isLogin ? 'Entrar' : 'Cadastrar'}</Text>
+              <Text style={styles.logoutButtonText}>Sair da Conta</Text>
             )}
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.toggleButton} onPress={() => setIsLogin(!isLogin)}>
-            <Text style={styles.toggleButtonText}>
-              {isLogin ? 'Não tem uma conta? Cadastre-se' : 'Já tem uma conta? Faça login'}
-            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -145,13 +85,21 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: globalStyles.backgroundColor,
+    backgroundColor: '#F3F4F9',
+  },
+  center: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   header: {
-    paddingVertical: 12,
+    paddingVertical: 16,
     backgroundColor: globalStyles.primaryColor,
-    paddingHorizontal: 16,
-    marginBottom: 20,
+    paddingHorizontal: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   title: {
     fontSize: 22,
@@ -159,76 +107,102 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   content: {
-    padding: 16,
+    padding: 20,
     flex: 1,
+    gap: 20,
+  },
+  avatarCard: {
+    backgroundColor: '#FFF',
+    alignItems: 'center',
+    padding: 24,
+    borderRadius: 20,
+    shadowColor: '#5C6BC0',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(92, 107, 192, 0.05)',
+  },
+  avatarCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#5C6BC0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+    shadowColor: '#5C6BC0',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  avatarText: {
+    color: '#FFF',
+    fontSize: 32,
+    fontWeight: 'bold',
+  },
+  profileName: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#2D3748',
+  },
+  profileEmail: {
+    fontSize: 14,
+    color: '#718096',
+    marginTop: 2,
   },
   card: {
     backgroundColor: '#FFF',
     padding: 20,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    borderRadius: 20,
+    shadowColor: '#5C6BC0',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(92, 107, 192, 0.05)',
   },
-  label: {
-    fontSize: 14,
-    color: '#666',
+  infoRow: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#EDF2F7',
+    paddingVertical: 12,
     marginBottom: 4,
   },
+  label: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#A0AEC0',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   value: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 16,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#CCC',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-    fontSize: 16,
-  },
-  primaryButton: {
-    backgroundColor: '#5C6BC0',
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  disabledButton: {
-    opacity: 0.7,
-  },
-  primaryButtonText: {
-    color: '#FFF',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  toggleButton: {
-    marginTop: 16,
-    alignItems: 'center',
-  },
-  toggleButtonText: {
-    color: '#5C6BC0',
-    fontSize: 14,
+    fontSize: 15,
+    fontWeight: '500',
+    color: '#2D3748',
+    marginTop: 4,
   },
   logoutButton: {
-    backgroundColor: '#F44336',
-    padding: 14,
-    borderRadius: 8,
+    backgroundColor: '#E53E3E',
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 24,
+    shadowColor: '#E53E3E',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   logoutButtonText: {
     color: '#FFF',
     fontWeight: 'bold',
     fontSize: 16,
-  },
-  errorText: {
-    color: '#F44336',
-    marginBottom: 12,
-    textAlign: 'center',
+    letterSpacing: 0.5,
   },
 });
